@@ -17,9 +17,7 @@ const firebaseApp = getApps().length
           /\\n/g,
           "\n",
         ),
-        private_key: (process.env.AUTH_FIREBASE_PRIVATE_KEY || "").replace(
-          /\\n/g,
-          "\n",
+        private_key: (process.env.AUTH_FIREBASE_PRIVATE_KEY || "").replace(/\\n/g,"\n",
         ),
       }),
     });

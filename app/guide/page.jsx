@@ -2,8 +2,12 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
+import { useState, useEffect } from "react";
 
 export default function Guides() {
+  const [guideProgress, setGuideProgress] = useState({});
+  const [mounted, setMounted] = useState(false);
+
   const guides = [
     {
       id: "basics",
@@ -28,6 +32,24 @@ export default function Guides() {
     }
   ];
 
+  // Load progress from localStorage only on client side
+  useEffect(() => {
+    const progress = {};
+    guides.forEach((g) => {
+      progress[g.progress] = JSON.parse(localStorage.getItem(g.progress)) || [];
+    });
+    setGuideProgress(progress);
+    setMounted(true);
+  }, []);
+
+  if (!mounted) {
+    return (
+      <main className="bg-gray-50 min-h-screen p-6 flex items-center justify-center">
+        <p className="text-gray-600">Loading guides...</p>
+      </main>
+    );
+  }
+
   return (
     <main className="bg-gray-50 min-h-screen p-6">
 
@@ -37,7 +59,7 @@ export default function Guides() {
 
       <div className="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
         {guides.map((g, i) => {
-          const progress = JSON.parse(localStorage.getItem(g.progress)) || [];
+          const progress = guideProgress[g.progress] || [];
 
           return (
             <motion.div
