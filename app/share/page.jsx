@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import { motion } from "framer-motion";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import { addRecipeToFirebase } from "@/lib/data";
 
 /* 🌍 AFRICAN COUNTRIES WITH FLAGS */
 const africanCountries = [
@@ -75,6 +76,7 @@ export default function ShareRecipe() {
   const { data: session, status } = useSession();
   const router = useRouter();
 
+  // All useState hooks must be at the top
   const [form, setForm] = useState({
     title: "",
     meal: "",
@@ -82,6 +84,23 @@ export default function ShareRecipe() {
     video: "",
     country: "",
   });
+
+  const [ingredients, setIngredients] = useState([""]);
+  const [steps, setSteps] = useState([""]);
+  const [image, setImage] = useState("");
+  const [preview, setPreview] = useState("");
+  const [countrySearch, setCountrySearch] = useState("");
+  const [showDropdown, setShowDropdown] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  const dropdownRef = useRef(null);
+
+  // Auto-fill email from session
+  useEffect(() => {
+    if (session?.user?.email) {
+      setForm((prev) => ({ ...prev, email: session.user.email }));
+    }
+  }, [session]);
 
   // Check authentication
   useEffect(() => {
@@ -91,33 +110,6 @@ export default function ShareRecipe() {
       return;
     }
   }, [session, status, router]);
-
-  // Show loading while checking auth
-  if (status === "loading") {
-    return (
-      <main className="min-h-screen flex items-center justify-center">
-        <p>Loading...</p>
-      </main>
-    );
-  }
-
-  // Don't render if not authenticated
-  if (!session) {
-    return null;
-  }
-
-  const [ingredients, setIngredients] = useState([""]);
-  const [steps, setSteps] = useState([""]);
-
-  const [image, setImage] = useState("");
-  const [preview, setPreview] = useState("");
-
-  /* 🌍 COUNTRY STATES */
-  const [countrySearch, setCountrySearch] = useState("");
-  const [showDropdown, setShowDropdown] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(0);
-
-  const dropdownRef = useRef(null);
 
   const filteredCountries = africanCountries.filter((c) =>
     c.name.toLowerCase().includes(countrySearch.toLowerCase())
@@ -197,29 +189,48 @@ export default function ShareRecipe() {
     setSteps(steps.filter((_, idx) => idx !== i));
 
   /* SUBMIT */
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     const newRecipe = {
-      id: Date.now().toString(),
-      ...form,
+      title: form.title,
+      meal: form.meal,
+      email: form.email,
+      video: form.video,
+      country: form.country,
       ingredients: ingredients.filter(Boolean),
       steps: steps.filter(Boolean),
       image,
+      userId: session?.user?.email,
     };
 
-    const existing = JSON.parse(localStorage.getItem("user-recipes")) || [];
-    existing.push(newRecipe);
-    localStorage.setItem("user-recipes", JSON.stringify(existing));
+    try {
+      await addRecipeToFirebase(newRecipe);
+      alert("Recipe submitted successfully!");
 
-    alert("Recipe submitted!");
-
-    setForm({ title: "", meal: "", email: "", video: "", country: "" });
-    setIngredients([""]);
-    setSteps([""]);
-    setImage("");
-    setPreview("");
+      setForm({ title: "", meal: "", email: "", video: "", country: "" });
+      setIngredients([""]);
+      setSteps([""]);
+      setImage("");
+      setPreview("");
+    } catch (error) {
+      alert("Error submitting recipe: " + error.message);
+    }
   };
+
+  // Show loading while checking auth
+  if (status === "loading") {
+    return (
+      <main className="min-h-screen flex items-center justify-center">
+        <p>Loading...</p>
+      </main>
+    );
+  }
+
+  // Don't render if not authenticated
+  if (!session) {
+    return null;
+  }
 
   return (
     <main className="bg-gray-50 min-h-screen" onKeyDown={handleKeyDown}>
@@ -297,6 +308,7 @@ export default function ShareRecipe() {
           onChange={(e) => setForm({ ...form, email: e.target.value })}
           className="w-full p-3 border rounded-lg"
           required
+          readOnly
         />
 
         {/* INGREDIENTS */}
@@ -350,10 +362,11 @@ export default function ShareRecipe() {
         {/* VIDEO */}
         <input
           type="text"
-          placeholder="Video URL (optional)"
+          placeholder="Video URL"
           value={form.video}
           onChange={(e) => setForm({ ...form, video: e.target.value })}
           className="w-full p-3 border rounded-lg"
+          required
         />
 
         {/* SUBMIT */}

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { getAllRecipes } from "@/lib/data";
+import { getAllRecipes, getRecipesFromFirebase, getUserFavorites, removeFavoriteFromFirebase } from "@/lib/data";
 import { useSession } from "next-auth/react";
 
 export default function Favorites() {
@@ -26,23 +26,26 @@ export default function Favorites() {
   // LOAD FAVORITES + RECENT (including user recipes)
   useEffect(() => {
     if (session) {
-      const allRecipes = getAllRecipes();
-      let favs = [];
+      const loadFavorites = async () => {
+        const defaultRecipes = getAllRecipes();
+        const firebaseRecipes = await getRecipesFromFirebase();
+        const allRecipes = [...defaultRecipes, ...firebaseRecipes];
+        
+        // Get favorites from Firebase
+        const favIds = await getUserFavorites(session.user.email);
+        const favs = allRecipes.filter((recipe) => favIds.includes(recipe.id));
+        setFavorites(favs);
 
-      allRecipes.forEach((recipe) => {
-        if (localStorage.getItem(recipe.id + "-fav") === "true") {
-          favs.push(recipe);
-        }
-      });
+        // For now, keep recent in localStorage as it's view history, not user data
+        const recentData = JSON.parse(localStorage.getItem("recent")) || [];
+        const mappedRecent = recentData
+          .filter((id) => allRecipes.find(r => r.id === id))
+          .map((id) => allRecipes.find(r => r.id === id));
 
-      setFavorites(favs);
+        setRecent(mappedRecent);
+      };
 
-      const recentData = JSON.parse(localStorage.getItem("recent")) || [];
-      const mappedRecent = recentData
-        .filter((id) => allRecipes.find(r => r.id === id))
-        .map((id) => allRecipes.find(r => r.id === id));
-
-      setRecent(mappedRecent);
+      loadFavorites();
     }
   }, [session]);
 
@@ -67,9 +70,13 @@ export default function Favorites() {
   };
 
   // REMOVE FAVORITE
-  const removeFav = (id) => {
-    localStorage.setItem(id + "-fav", "false");
-    setFavorites((prev) => prev.filter((item) => item.id !== id));
+  const removeFav = async (id) => {
+    try {
+      await removeFavoriteFromFirebase(session.user.email, id);
+      setFavorites((prev) => prev.filter((item) => item.id !== id));
+    } catch (error) {
+      alert("Error removing favorite: " + error.message);
+    }
   };
 
   // FILTER SEARCH
@@ -112,13 +119,16 @@ export default function Favorites() {
                   key={i}
                   whileHover={{ scale: 1.05 }}
                   onClick={() => openRecipe(item.id)}
-                  className="min-w-[200px] bg-white rounded-xl shadow cursor-pointer"
+                  className="min-w-[200px] bg-white rounded-xl shadow cursor-pointer overflow-hidden"
                 >
-                  <img
-                    src={item.image}
-                    className="h-32 w-full object-cover rounded-t-xl"
-                  />
-                  <p className="p-2 text-sm font-semibold">
+                  <div className="w-full aspect-[4/3] bg-gray-200 overflow-hidden">
+                    <img
+                      src={item?.image || "/food1.jpg"}
+                      className="w-full h-full object-cover object-center"
+                      alt={item.title}
+                    />
+                  </div>
+                  <p className="p-2 text-sm font-semibold truncate">
                     {item.title}
                   </p>
                 </motion.div>
@@ -148,15 +158,18 @@ export default function Favorites() {
           <div className="grid md:grid-cols-3 gap-8">
 
             {filtered.map((item, i) => (
-              <motion.div
-                key={i}
-                whileHover={{ scale: 1.05 }}
-                className="bg-white rounded-2xl shadow overflow-hidden"
-              >
-                <img
-                  src={item.image}
-                  className="w-full h-48 object-cover"
-                />
+                <motion.div
+                  key={i}
+                  whileHover={{ scale: 1.05 }}
+                  className="bg-white rounded-2xl shadow overflow-hidden"
+                >
+                  <div className="w-full aspect-[4/3] bg-gray-200 overflow-hidden">
+                    <img
+                      src={item?.image || "/food1.jpg"}
+                      className="w-full h-full object-cover object-center"
+                      alt={item.title}
+                    />
+                  </div>
 
                 <div className="p-4">
                   <h2 className="text-xl font-bold">{item.title}</h2>

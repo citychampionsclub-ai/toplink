@@ -1,6 +1,9 @@
 import Link from "next/link";
+import { auth } from "@/auth";
 
-export default function Home() {
+export default async function Home() {
+  const session = await auth();
+
   return (
     <main className="min-h-dvh bg-[url('/bg.jpg')] bg-no-repeat bg-center bg-cover">
 
@@ -20,14 +23,14 @@ export default function Home() {
           <div className="flex items-center justify-center gap-5 max-md:flex-col w-full">
             <Link
               className="bg-orange-500 px-8 py-3 rounded-md hover:bg-white hover:text-orange-500 transition-all duration-200 max-md:w-full text-center"
-              href="#"
+              href="/recipe"
             >
               Start Learning
             </Link>
 
             <Link
               className="text-orange-500 px-8 py-3 rounded-md bg-white hover:bg-orange-500 hover:text-white duration-200 transition-all max-md:w-full text-center"
-              href="#"
+              href={session ? "/profile" : "/signin"}
             >
               Join the Community
             </Link>
@@ -95,7 +98,7 @@ export default function Home() {
         </p>
 
         <Link
-          href="#"
+          href="/share"
           className="bg-white text-orange-500 px-8 py-3 rounded-md font-semibold hover:bg-black hover:text-white transition"
         >
           Get Started Now

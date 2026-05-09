@@ -66,20 +66,36 @@ export default function Navbar() {
             </div>
 
             {/* Mobile nav */}
-            <div className={`bg-white h-dvh w-full md:hidden absolute top-0 left-0 items-center flex-col pt-20 gap-15 ${navOpen ? "flex" : "hidden"}`}>
-                {
-                    navLinks.map((item, index) => (
-                        <Link key={index} href={item.url} className="hover:text-purple-700 transition-colors duration-200 text-2xl">{item.label}</Link>
-                    ))
-                }
+            <div
+              className={`bg-white w-full md:hidden fixed top-0 left-0 right-0 h-dvh items-center flex-col pt-20 gap-15 z-40 overflow-y-auto ${
+                navOpen ? "flex" : "hidden"
+              }`}
+            >
+                {navLinks.map((item, index) => (
+                  <Link
+                    key={index}
+                    href={item.url}
+                    className="hover:text-purple-700 transition-colors duration-200 text-2xl text-center w-full px-6"
+                    onClick={() => setNavOpen(false)}
+                  >
+                    {item.label}
+                  </Link>
+                ))}
             </div>
 
-            {
-                session ? <Link href={"/profile"}><Avatar alt={session?.user?.name} src={session?.user?.image} /></Link>
-                    : (
-                        <Link className="flex items-center gap-1 hover:text-purple-700 transition-all duration-200 max-md:ml-auto z-50" href={"/signin"}><p className="max-md:hidden">Sign In</p><PiUser className="max-md:text-2xl text-lg" /></Link>
-                    )
-            }
+            {session ? (
+              <Link href={"/profile"} className="z-50">
+                <Avatar alt={session?.user?.name} src={session?.user?.image} />
+              </Link>
+            ) : (
+              <Link
+                className="flex items-center gap-1 hover:text-purple-700 transition-all duration-200 max-md:ml-auto z-50"
+                href={"/signin"}
+              >
+                <p className="max-md:hidden">Sign In</p>
+                <PiUser className="max-md:text-2xl text-lg" />
+              </Link>
+            )}
 
             <button onClick={() => setNavOpen(!navOpen)} className="text-2xl md:hidden ml-5 z-50">
                 {

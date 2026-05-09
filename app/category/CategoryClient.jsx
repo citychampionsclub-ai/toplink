@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { getAllRecipes } from "@/lib/data";
+import { getAllRecipes, getRecipesFromFirebase } from "@/lib/data";
 
 export default function CategoryClient() {
   const router = useRouter();
@@ -13,9 +13,72 @@ export default function CategoryClient() {
   const [meal, setMeal] = useState("All");
   const [search, setSearch] = useState("");
 
-  // Load recipes on mount (from static + localStorage)
+  const africanCountries = [
+    "Algeria",
+    "Angola",
+    "Benin",
+    "Botswana",
+    "Burkina Faso",
+    "Burundi",
+    "Cabo Verde",
+    "Cameroon",
+    "Central African Republic",
+    "Chad",
+    "Comoros",
+    "Congo",
+    "Democratic Republic of the Congo",
+    "Djibouti",
+    "Egypt",
+    "Equatorial Guinea",
+    "Eritrea",
+    "Eswatini",
+    "Ethiopia",
+    "Gabon",
+    "Gambia",
+    "Ghana",
+    "Guinea",
+    "Guinea-Bissau",
+    "Ivory Coast",
+    "Kenya",
+    "Lesotho",
+    "Liberia",
+    "Libya",
+    "Madagascar",
+    "Malawi",
+    "Mali",
+    "Mauritania",
+    "Mauritius",
+    "Morocco",
+    "Mozambique",
+    "Namibia",
+    "Niger",
+    "Nigeria",
+    "Rwanda",
+    "São Tomé and Príncipe",
+    "Senegal",
+    "Seychelles",
+    "Sierra Leone",
+    "Somalia",
+    "South Africa",
+    "South Sudan",
+    "Sudan",
+    "Tanzania",
+    "Togo",
+    "Tunisia",
+    "Uganda",
+    "Zambia",
+    "Zimbabwe",
+  ].slice().sort((a, b) => a.localeCompare(b));
+
+  // Load all recipes (default + Firebase) after mount
   useEffect(() => {
-    setAllRecipes(getAllRecipes());
+    const loadRecipes = async () => {
+      const defaultRecipes = getAllRecipes();
+      const firebaseRecipes = await getRecipesFromFirebase();
+      setAllRecipes([...defaultRecipes, ...firebaseRecipes]);
+    };
+    
+    loadRecipes();
   }, []);
 
   // FILTER LOGIC
@@ -62,9 +125,11 @@ export default function CategoryClient() {
             onChange={(e) => setCountry(e.target.value)}
           >
             <option value="All">All Countries</option>
-            <option value="Nigeria">Nigeria</option>
-            <option value="Ethiopia">Ethiopia</option>
-            <option value="South Africa">South Africa</option>
+            {africanCountries.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
           </select>
 
           <select
@@ -86,18 +151,21 @@ export default function CategoryClient() {
           animate={{ opacity: 1 }}
           transition={{ duration: 0.5 }}
         >
-          {filtered.map((recipe) => (
+              {filtered.map((recipe) => (
             <motion.div
               key={recipe.id}
               className="bg-white rounded-2xl shadow-lg overflow-hidden cursor-pointer hover:shadow-xl transition-shadow"
               whileHover={{ scale: 1.05 }}
               onClick={() => openRecipe(recipe.id)}
             >
-              <img
-                src={recipe.image}
-                alt={recipe.title}
-                className="w-full h-48 object-cover"
-              />
+              <div className="w-full aspect-[4/3] bg-gray-200 overflow-hidden">
+                <img
+                  src={recipe?.image || "/food1.jpg"}
+                  alt={recipe.title}
+                  className="w-full h-full object-cover object-center"
+                />
+              </div>
+
               <div className="p-4">
                 <h3 className="text-xl font-bold mb-2">{recipe.title}</h3>
                 <p className="text-gray-600">{recipe.country} • {recipe.meal}</p>

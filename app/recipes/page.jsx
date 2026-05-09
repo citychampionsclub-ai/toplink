@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getAllRecipes } from "@/lib/data";
+import { getAllRecipes, getRecipesFromFirebase, getUserFavorites } from "@/lib/data";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 
@@ -24,16 +24,25 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (session) {
-      const all = getAllRecipes();
-      setAllRecipes(all);
+      const loadRecipes = async () => {
+        const defaultRecipes = getAllRecipes();
+        const firebaseRecipes = await getRecipesFromFirebase();
+        const all = [...defaultRecipes, ...firebaseRecipes];
+        setAllRecipes(all);
 
-      const user = JSON.parse(localStorage.getItem("user-recipes")) || [];
-      setMyRecipes(user);
+        // Get user's own recipes
+        const userRecipes = firebaseRecipes.filter(
+          (r) => r.userId === session.user.email
+        );
+        setMyRecipes(userRecipes);
 
-      const favs = all.filter(
-        (r) => localStorage.getItem(r.id + "-fav") === "true"
-      );
-      setFavorites(favs);
+        // Get favorites from Firebase
+        const favIds = await getUserFavorites(session.user.email);
+        const favs = all.filter((r) => favIds.includes(r.id));
+        setFavorites(favs);
+      };
+
+      loadRecipes();
     }
   }, [session]);
 
@@ -101,13 +110,19 @@ export default function Dashboard() {
                 <div
                   key={r.id}
                   onClick={() => openRecipe(r.id)}
-                  className="bg-white rounded-xl shadow cursor-pointer overflow-hidden"
+                  className="bg-white rounded-xl shadow cursor-pointer overflow-hidden hover:shadow-lg transition"
                 >
-                  <img
-                    src={r.image}
-                    className="h-40 w-full object-cover"
-                  />
-                  <p className="p-3 font-semibold">{r.title}</p>
+                  <div className="h-48 w-full bg-gray-200 overflow-hidden">
+                    <img
+                      src={r.image}
+                      alt={r.title}
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                  <div className="p-4">
+                    <p className="font-semibold text-lg truncate">{r.title}</p>
+                    <p className="text-xs text-gray-500">{r.country} • {r.meal}</p>
+                  </div>
                 </div>
               ))}
             </div>
@@ -128,13 +143,19 @@ export default function Dashboard() {
                 <div
                   key={r.id}
                   onClick={() => openRecipe(r.id)}
-                  className="bg-white rounded-xl shadow cursor-pointer overflow-hidden"
+                  className="bg-white rounded-xl shadow cursor-pointer overflow-hidden hover:shadow-lg transition"
                 >
-                  <img
-                    src={r.image}
-                    className="h-40 w-full object-cover"
-                  />
-                  <p className="p-3">{r.title}</p>
+                  <div className="h-48 w-full bg-gray-200 overflow-hidden">
+                    <img
+                      src={r.image}
+                      alt={r.title}
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                  <div className="p-4">
+                    <p className="font-semibold text-lg truncate">{r.title}</p>
+                    <p className="text-xs text-gray-500">{r.country} • {r.meal}</p>
+                  </div>
                 </div>
               ))}
             </div>
@@ -157,12 +178,15 @@ export default function Dashboard() {
                   onClick={() => openRecipe(r.id)}
                   className="bg-white rounded-xl shadow cursor-pointer overflow-hidden hover:shadow-lg transition"
                 >
-                  <img
-                    src={r.image}
-                    className="h-40 w-full object-cover"
-                  />
-                  <div className="p-3">
-                    <p className="font-semibold">{r.title}</p>
+                  <div className="h-48 w-full bg-gray-200 overflow-hidden">
+                    <img
+                      src={r.image}
+                      alt={r.title}
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                  <div className="p-4">
+                    <p className="font-semibold text-lg truncate">{r.title}</p>
                     <p className="text-xs text-gray-500">{r.country} • {r.meal}</p>
                   </div>
                 </div>
