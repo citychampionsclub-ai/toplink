@@ -12,7 +12,7 @@ import Avatar from '@mui/material/Avatar';
 export default function Navbar() {
 
     const { data: session } = useSession()
-    console.log(session);
+    // Removed: console.log(session); - Was logging undefined during build
 
 
     const [navOpen, setNavOpen] = useState(false)

@@ -16,7 +16,7 @@ export default async function Signin() {
     const handleEmailSignIn = async (formData) => {
         "use server"
         // TODO: Implement email/password authentication
-        console.log("Email sign-in not yet implemented");
+        // Email sign-in not yet implemented
     }
 
     const handleGithubSignIn = async () => {
